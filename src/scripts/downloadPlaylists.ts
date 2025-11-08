@@ -47,14 +47,20 @@ async function downloadPlaylists(playlists: Playlist<TrackItem>[]): Promise<void
   const baseDir = "/downloads"
   await fs.mkdir(baseDir, {recursive: true})
 
-  for (const playlist of playlists) {
+  for (let i = 0; i < playlists.length; i++) {
+    const playlist = playlists[i]
     try {
       const playlistDir = path.join(baseDir, sanitizeDirectoryName(playlist.name))
       await fs.mkdir(playlistDir, {recursive: true})
 
       console.log(`Downloading playlist "${playlist.name}" to ${playlistDir}`)
 
-      const spotdl = spawn("/usr/local/bin/spotdl", [playlist.external_urls.spotify], {
+      const spotdl = spawn("/usr/local/bin/spotdl", [
+        playlist.external_urls.spotify,
+        "--threads", "2",                    // Limit parallel downloads to reduce API load
+        "--max-retries", "10",               // More retries for rate-limited requests
+        "--archive", "/downloads/.spotdl_archive"  // Track downloaded songs to avoid re-querying
+      ], {
         cwd: playlistDir,
         stdio: ["inherit", "pipe", "pipe"],
       })
@@ -80,8 +86,20 @@ async function downloadPlaylists(playlists: Playlist<TrackItem>[]): Promise<void
           }
         })
       })
+
+      // Add delay between playlists to avoid rate limiting (except after last playlist)
+      if (i < playlists.length - 1) {
+        console.log("Waiting 20 seconds before next playlist to avoid rate limits...")
+        await new Promise(resolve => setTimeout(resolve, 20000))
+      }
     } catch (error) {
       console.error(`Error processing playlist "${playlist.name}":`, error)
+
+      // Also wait after errors to avoid compounding rate limit issues
+      if (i < playlists.length - 1) {
+        console.log("Waiting 20 seconds before next playlist...")
+        await new Promise(resolve => setTimeout(resolve, 20000))
+      }
     }
   }
 }
