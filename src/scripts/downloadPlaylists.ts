@@ -3,9 +3,17 @@ import dotenv from "dotenv"
 import {spawn} from "child_process"
 import path from "path"
 import fs from "fs/promises"
-import os from "os"
 
 dotenv.config()
+
+// Validate required environment variables
+const requiredEnvVars = ["SPOTIFY_API_CLIENT_ID", "SPOTIFY_API_CLIENT_SECRET", "SPOTIFY_USER_ID"]
+for (const envVar of requiredEnvVars) {
+  if (!process.env[envVar]) {
+    console.error(`Error: Missing required environment variable: ${envVar}`)
+    process.exit(1)
+  }
+}
 
 const scopes = [
   "user-read-private",
@@ -18,17 +26,16 @@ const scopes = [
   "user-top-read",
 ]
 
-console.log("client id", process.env.SPOTIFY_API_CLIENT_ID)
-console.log("client secret", process.env.SPOTIFY_API_CLIENT_SECRET)
+console.log("Initializing Spotify API...")
 
 const api = SpotifyApi.withClientCredentials(
-  process.env.SPOTIFY_API_CLIENT_ID,
-  process.env.SPOTIFY_API_CLIENT_SECRET,
+  process.env.SPOTIFY_API_CLIENT_ID!,
+  process.env.SPOTIFY_API_CLIENT_SECRET!,
   scopes
 )
 
 async function main(): Promise<void> {
-  const userPlaylists = await api.playlists.getUsersPlaylists(process.env.SPOTIFY_USER_ID)
+  const userPlaylists = await api.playlists.getUsersPlaylists(process.env.SPOTIFY_USER_ID!)
   const downloadablePlaylists = userPlaylists.items.filter((playlist) => {
     return playlist.name.toUpperCase().includes("xdj".toUpperCase())
   })

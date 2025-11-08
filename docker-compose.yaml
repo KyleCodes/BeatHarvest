@@ -1,10 +1,15 @@
-version: "5"
 services:
-  music-downloader:
+  downloader:
     build: .
+    container_name: beatharvest-downloader
     volumes:
+      # Mount music output directory
       - ~/Music/BeatHarvest:/downloads
-      # - ~/Developer/BeatHarvest/backend/.env:/app/BeatHarvest/.env
+      # Mount source code (read-only)
+      - ./src:/app/src:ro
+      # Mount TypeScript config (read-only)
+      - ./tsconfig.json:/app/tsconfig.json:ro
+      # Mount environment file (read-only)
+      - ./.env:/app/.env:ro
     environment:
-      - TZ=UTC # Set your timezone
-    restart: unless-stopped
+      - TZ=America/Los_Angeles
