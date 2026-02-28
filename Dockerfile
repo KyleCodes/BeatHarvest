@@ -9,8 +9,10 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /app
 
-# Install spotdl (pinned version)
-RUN pip3 install spotdl==4.4.3 --break-system-packages
+# Install spotdl (pinned version), then update yt-dlp to latest
+# spotdl 4.4.3 bundles an outdated yt-dlp that YouTube Music rejects
+RUN pip3 install spotdl==4.4.3 --break-system-packages \
+  && pip3 install --upgrade yt-dlp --break-system-packages
 
 # Copy package files and install Node dependencies
 COPY package*.json ./
